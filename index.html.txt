@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RicercaMenu</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    h1 { text-align: center; }
+    .region, .province, .restaurant { margin: 8px 0; cursor: pointer; }
+    .hidden { display: none; }
+    input, select { padding: 5px; width: 100%; margin-bottom: 10px; }
+    a { text-decoration: none; color: blue; }
+    #addForm { margin-top: 30px; border-top: 1px solid #ccc; padding-top: 20px; }
+    button { padding: 5px 10px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+<h1>RicercaMenu</h1>
+
+<input type="text" id="search" placeholder="Cerca ristorante, regione o provincia..." onkeyup="filterAll()">
+
+<div id="regions"></div>
+
+<div id="addForm">
+  <h2>Aggiungi Ristorante</h2>
+  <select id="regionSelect"></select>
+  <select id="provinceSelect"></select>
+  <input type="text" id="restaurantName" placeholder="Nome ristorante">
+  <input type="text" id="restaurantLink" placeholder="Link al menu">
+  <button onclick="addRestaurant()">Aggiungi</button>
+</div>
+
+<script>
+const data = {
+  "Abruzzo":["L'Aquila","Teramo","Pescara","Chieti"],
+  "Basilicata":["Potenza","Matera"],
+  "Calabria":["Catanzaro","Cosenza","Crotone","Reggio Calabria","Vibo Valentia"],
+  "Campania":["Napoli","Avellino","Benevento","Caserta","Salerno"],
+  "Emilia-Romagna":["Bologna","Parma","Modena","Reggio Emilia","Ravenna","Forlì-Cesena","Ferrara","Piacenza","Rimini"],
+  "Friuli-Venezia Giulia":["Trieste","Udine","Gorizia","Pordenone"],
+  "Lazio":["Roma","Frosinone","Latina","Rieti","Viterbo"],
+  "Liguria":["Genova","Savona","Imperia","La Spezia"],
+  "Lombardia":["Milano","Bergamo","Brescia","Como","Cremona","Lecco","Lodi","Mantova","Pavia","Sondrio","Varese"],
+  "Marche":["Ancona","Pesaro e Urbino","Macerata","Ascoli Piceno","Fermo"],
+  "Molise":["Campobasso","Isernia"],
+  "Piemonte":["Torino","Alessandria","Asti","Biella","Cuneo","Novara","Verbano-Cusio-Ossola","Vercelli"],
+  "Puglia":["Bari","Brindisi","Foggia","Lecce","Taranto","Barletta-Andria-Trani"],
+  "Sardegna":["Cagliari","Nuoro","Oristano","Sassari","Sud Sardegna"],
+  "Sicilia":["Palermo","Catania","Messina","Agrigento","Caltanissetta","Enna","Ragusa","Siracusa","Trapani"],
+  "Toscana":["Firenze","Arezzo","Grosseto","Livorno","Lucca","Massa-Carrara","Pisa","Pistoia","Prato","Siena"],
+  "Trentino-Alto Adige":["Trento","Bolzano"],
+  "Umbria":["Perugia","Terni"],
+  "Valle d'Aosta":["Aosta"],
+  "Veneto":["Venezia","Verona","Vicenza","Padova","Treviso","Rovigo","Belluno"]
+};
+
+let restaurants = {}; // memorizza i ristoranti
+
+const regionsDiv = document.getElementById('regions');
+const regionSelect = document.getElementById('regionSelect');
+const provinceSelect = document.getElementById('provinceSelect');
+
+// crea dropdown regione
+for(let region in data){
+  const option = document.createElement('option');
+  option.value = region;
+  option.textContent = region;
+  regionSelect.appendChild(option);
+}
+regionSelect.onchange = updateProvinceSelect;
+
+createRegions();
+
+function createRegions() {
+  regionsDiv.innerHTML = '';
+  for (let region in data) {
+    const regionDiv = document.createElement('div');
+    regionDiv.className = 'region';
+    regionDiv.textContent = region;
+    regionDiv.onclick = () => toggleProvinces(region);
+    regionsDiv.appendChild(regionDiv);
+
+    const provincesDiv = document.createElement('div');
+    provincesDiv.id = 'prov-' + region;
+    provincesDiv.className = 'hidden';
+    
+    data[region].forEach(prov => {
+      const provDiv = document.createElement('div');
+      provDiv.className = 'province';
+      provDiv.textContent = prov;
+      provDiv.onclick = (e) => { e.stopPropagation(); toggleRestaurants(prov); };
+
+      const resDiv = document.createElement('div');
+      resDiv.id = 'res-' + prov;
+      resDiv.className = 'hidden';
+      provDiv.appendChild(resDiv);
+      provincesDiv.appendChild(provDiv);
+    });
+
+    regionsDiv.appendChild(provincesDiv);
+  }
+}
+
+function updateProvinceSelect(){
+  provinceSelect.innerHTML = '';
+  const selectedRegion = regionSelect.value;
+  data[selectedRegion].forEach(prov=>{
+    const option = document.createElement('option');
+    option.value = prov;
+    option.textContent = prov;
+    provinceSelect.appendChild(option);
+  });
+}
+updateProvinceSelect();
+
+function toggleProvinces(region){
+  document.getElementById('prov-' + region).classList.toggle('hidden');
+}
+
+function toggleRestaurants(prov){
+  document.getElementById('res-' + prov).classList.toggle('hidden');
+}
+
+function addRestaurant(){
+  const region = regionSelect.value;
+  const province = provinceSelect.value;
+  const name = document.getElementById('restaurantName').value.trim();
+  const link = document.getElementById('restaurantLink').value.trim();
+  if(!name || !link) return alert("Inserisci nome e link!");
+
+  if(!restaurants[province]) restaurants[province] = [];
+  restaurants[province].push({name, link});
+
+  // Aggiorna visivamente
+  const resDiv = document.getElementById('res-' + province);
+  const rDiv = document.createElement('div');
+  rDiv.className = 'restaurant';
+  rDiv.innerHTML = `<a href="${link}" target="_blank">${name}</a>`;
+  resDiv.appendChild(rDiv);
+  resDiv.classList.remove('hidden');
+
+  // pulisce input
+  document.getElementById('restaurantName').value='';
+  document.getElementById('restaurantLink').value='';
+}
+
+function filterAll() {
+  const query = document.getElementById('search').value.toLowerCase();
+  document.querySelectorAll('.region, .province, .restaurant').forEach(el => {
+    if(el.textContent.toLowerCase().includes(query)){
+      el.style.display = '';
+    }else{
+      el.style.display = 'none';
+    }
+  });
+}
+</script>
+
+</body>
+</html>
